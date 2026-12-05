@@ -41,7 +41,7 @@ The API is shared and resets every few minutes, so IDs and data keep changing. B
 ## Done / next
 
 - [x] ping, list bookings, create a booking and check it
-- [ ] auth token
+- [x] auth token
 - [ ] update and delete
 - [ ] negative cases (no token, bad ID, bad payload)
 - [ ] GitHub Actions

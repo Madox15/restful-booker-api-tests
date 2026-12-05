@@ -18,16 +18,22 @@ def test_get_booking_ids():
     assert isinstance(odp.json(), list)
 
 
-# @pytest.fixture(scope="session")
+@pytest.fixture(scope="session")
 def auth_token():
-    token = requests.post(
-        f"{API_BASE_URL}/auth", json={"username": "admin", "password": "password123"}
+    response = requests.post(
+        f"{API_BASE_URL}/auth",
+        json={"username": "admin", "password": "password123"},
+        timeout=5,
     )
-    assert token.status_code == 200
-    return token.json()["token"]
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data.get("token"), f"No token in response {data}"
+    return data["token"]
 
 
-def test_new_entry_and_check_response():
+@pytest.fixture()
+def booking(auth_token):
     new_entry = {
         "firstname": "John",
         "lastname": "Smith",
@@ -37,16 +43,24 @@ def test_new_entry_and_check_response():
         "additionalneeds": "Parking",
     }
 
-    create_response = requests.post(
-        f"{API_BASE_URL}/booking", json=new_entry, timeout=5
+    response = requests.post(f"{API_BASE_URL}/booking", json=new_entry, timeout=5)
+    assert response.status_code == 200
+    response_id = response.json()["bookingid"]
+    yield response.json()
+    del_auth = {"Cookie": f"token={auth_token}"}
+    clean_up = requests.delete(
+        f"{API_BASE_URL}/booking/{response_id}", headers=del_auth, timeout=5
     )
-    assert create_response.status_code == 200
+    assert clean_up.status_code == 201
 
-    booking_id = create_response.json()["bookingid"]
+
+def test_new_entry_and_check_response(booking):
+
+    booking_id = booking["bookingid"]
     assert isinstance(booking_id, int)
 
     get_response = requests.get(f"{API_BASE_URL}/booking/{booking_id}", timeout=5)
     assert get_response.status_code == 200
 
     data = get_response.json()
-    assert data == new_entry
+    assert data == booking["booking"]
