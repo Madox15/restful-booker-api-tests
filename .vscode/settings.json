@@ -5,6 +5,7 @@
         "bookingid",
         "checkin",
         "depositpaid",
+        "dotenv",
         "pytest",
         "totalprice",
         "venv"

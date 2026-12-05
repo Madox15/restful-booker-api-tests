@@ -49,7 +49,3 @@ The API is shared and resets every few minutes, so IDs and data keep changing. B
 ## Things I noticed
 
 - `GET /ping` returns `201` instead of `200`
-
-```
-
-```
