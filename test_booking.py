@@ -54,7 +54,7 @@ def booking(auth_token):
     assert clean_up.status_code == 201
 
 
-def test_new_entry_and_check_response(booking):
+def test_get_returns_posted_data(booking):
 
     booking_id = booking["bookingid"]
     assert isinstance(booking_id, int)
@@ -64,3 +64,9 @@ def test_new_entry_and_check_response(booking):
 
     data = get_response.json()
     assert data == booking["booking"]
+
+
+@pytest.mark.parametrize("booking_id", [-1, 0, "abc", 8721439043210985432879235897])
+def test_invalid_ids(booking_id):
+    get_response = requests.get(f"{API_BASE_URL}/booking/{booking_id}", timeout=5)
+    assert get_response.status_code == 404
