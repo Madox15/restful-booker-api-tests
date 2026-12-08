@@ -4,7 +4,9 @@ import requests
 from dotenv import load_dotenv
 
 load_dotenv()
-API_BASE_URL = os.environ["API_BASE_URL"].rstrip("/")
+API_BASE_URL = os.environ["API_BASE_URL"]
+API_LOGIN = os.environ["API_LOGIN"]
+API_PASS = os.environ["API_PASS"]
 
 
 def test_ping():
@@ -22,7 +24,7 @@ def test_get_booking_ids():
 def auth_token():
     response = requests.post(
         f"{API_BASE_URL}/auth",
-        json={"username": "admin", "password": "password123"},
+        json={"username": API_LOGIN, "password": API_PASS},
         timeout=5,
     )
     assert response.status_code == 200
@@ -70,3 +72,26 @@ def test_get_returns_posted_data(booking):
 def test_invalid_ids(booking_id):
     get_response = requests.get(f"{API_BASE_URL}/booking/{booking_id}", timeout=5)
     assert get_response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "login, password",
+    [
+        pytest.param(API_LOGIN, "wrong_pass", id="valid_login_wrong_pass"),
+        pytest.param("wrong_login", API_PASS, id="wrong_login_valid_pass"),
+        pytest.param("wrong_login", "wrong_pass", id="both_wrong"),
+        pytest.param("", API_PASS, id="empty_login_valid_pass"),
+        pytest.param(API_LOGIN, "", id="valid_login_empty_pass"),
+    ],
+)
+def test_invalid_login(login, password):
+    response = requests.post(
+        f"{API_BASE_URL}/auth",
+        json={"username": login, "password": password},
+        timeout=5,
+    )
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data.get("reason") == "Bad credentials", f"Unexpected response: {data}"
+    assert "token" not in data, f"Token leaked: {data}"
