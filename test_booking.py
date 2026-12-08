@@ -48,10 +48,10 @@ def booking(auth_token):
     response = requests.post(f"{API_BASE_URL}/booking", json=new_entry, timeout=5)
     assert response.status_code == 200
     response_id = response.json()["bookingid"]
+    auth = {"Cookie": f"token={auth_token}"}
     yield response.json()
-    del_auth = {"Cookie": f"token={auth_token}"}
     clean_up = requests.delete(
-        f"{API_BASE_URL}/booking/{response_id}", headers=del_auth, timeout=5
+        f"{API_BASE_URL}/booking/{response_id}", headers=auth, timeout=5
     )
     assert clean_up.status_code == 201
 
@@ -95,3 +95,59 @@ def test_invalid_login(login, password):
     data = response.json()
     assert data.get("reason") == "Bad credentials", f"Unexpected response: {data}"
     assert "token" not in data, f"Token leaked: {data}"
+
+
+def test_put_booking(booking, auth_token):
+
+    updated_entry = {
+        "firstname": "Jane",
+        "lastname": "Doe",
+        "totalprice": 4234,
+        "depositpaid": True,
+        "bookingdates": {"checkin": "2026-12-15", "checkout": "2027-01-12"},
+        "additionalneeds": "Breakfast",
+    }
+
+    booking_id = booking["bookingid"]
+    assert isinstance(booking_id, int)
+
+    auth = {"Cookie": f"token={auth_token}"}
+
+    put_response = requests.put(
+        f"{API_BASE_URL}/booking/{booking_id}",
+        headers=auth,
+        json=updated_entry,
+        timeout=5,
+    )
+
+    assert put_response.status_code == 200
+    get_booking = requests.get(f"{API_BASE_URL}/booking/{booking_id}", timeout=5)
+    assert get_booking.status_code == 200
+    assert get_booking.json() == updated_entry
+
+
+def test_patch_booking(booking, auth_token):
+    updated_entry = {"firstname": "Janina"}
+
+    booking_id = booking["bookingid"]
+    assert isinstance(booking_id, int)
+
+    auth = {"Cookie": f"token={auth_token}"}
+    patch_response = requests.patch(
+        f"{API_BASE_URL}/booking/{booking_id}",
+        headers=auth,
+        json=updated_entry,
+        timeout=5,
+    )
+    assert patch_response.status_code == 200
+
+    get_booking = requests.get(f"{API_BASE_URL}/booking/{booking_id}", timeout=5)
+    assert get_booking.status_code == 200
+    get_data = get_booking.json()
+    original_data = booking["booking"]
+
+    assert get_data["firstname"] == updated_entry["firstname"]
+
+    assert {key: value for key, value in get_data.items() if key != "firstname"} == {
+        key: value for key, value in original_data.items() if key != "firstname"
+    }
